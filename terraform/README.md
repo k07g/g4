@@ -2,7 +2,8 @@
 
 dev / sandbox 環境向けのAmazon Cognito(ユーザープール/アプリクライアント)、
 アプリのDockerイメージを保存するECRリポジトリ、そしてdev環境のAPIを実際に
-稼働させるVPC/ALB/RDS/ECS FargateをTerraformで構築する。
+稼働させるALB/ECS FargateをTerraformで構築する(VPCおよびdevのRDSは
+[k07g/aws-bootstrap](https://github.com/k07g/aws-bootstrap)で管理する)。
 
 ## 構成
 
@@ -22,7 +23,7 @@ terraform/
 
 | 環境 | state | apply方法 | 実データ |
 | --- | --- | --- | --- |
-| dev | S3 backend(`bootstrap`で作成) | **mainブランチへのマージ時にGitHub Actionsが自動apply** | Cognito + VPC/ALB/RDS/ECS Fargate(APIが実際に稼働) |
+| dev | S3 backend(`bootstrap`で作成) | **mainブランチへのマージ時にGitHub Actionsが自動apply** | Cognito + ALB/ECS Fargate(APIが実際に稼働) |
 | sandbox | ローカルファイル | ローカルから手動で `terraform apply` | Cognitoのみ |
 
 ## 前提
@@ -184,19 +185,20 @@ SES/Lambda関連のリソースは一切作成されず、Cognito標準のコー
 dev環境のみ、Cognitoに加えてAPIを実際に稼働させるインフラを構築する。
 
 - VPCはこのTerraformでは作成せず、[k07g/aws-bootstrap](https://github.com/k07g/aws-bootstrap)
-  で作成済みの既存VPC(`dev-vpc`、`var.vpc_id`)を利用する。ALB・ECSタスク・
-  RDSは `var.public_subnet_ids` で明示的に指定した既存のパブリックサブネットに
+  で作成済みの既存VPC(`dev-vpc`、`var.vpc_id`)を利用する。ALB・ECSタスクは
+  `var.public_subnet_ids` で明示的に指定した既存のパブリックサブネットに
   配置する(タグ付け規則に依存した自動検出はしない)。NAT Gatewayは使わず、
   ECSタスクにパブリックIPを付与して直接ECR/Cognitoに到達する
-  - **ALB・RDSサブネットグループは異なるAZのサブネットが2つ以上必須。**
+  - **ALBは異なるAZのサブネットが2つ以上必須。**
     `public_subnet_ids`にAZの異なるサブネットを2つ未満しか指定していない場合、
     `validation`ブロックで明示的にエラーになる
 - ALB: AWS提供ドメインでHTTP(80番)公開。独自ドメイン/HTTPSは未設定
 - ECS Fargate: 最小構成(0.25 vCPU / 512MiB)、`desired_count = 1`
-- RDS PostgreSQL(`db.t4g.micro`): `publicly_accessible = false`。
-  ECSサービスのセキュリティグループからの接続のみ許可
-- DBの接続文字列・Cognitoクライアントシークレットはどちらも平文で
-  タスク定義に埋め込まず、Secrets Manager経由でコンテナに注入する
+- RDS PostgreSQL: k07g/aws-bootstrapで管理する方針に移行中。移行中はこのリポジトリに
+  DBリソースが無く、ECSタスクに`DATABASE_URL`が渡らないためアプリは起動しない
+  (aws-bootstrap側でDBを作成後、タスク定義のsecretsに`DATABASE_URL`を追加し直す)
+- Cognitoクライアントシークレットは平文でタスク定義に埋め込まず、
+  Secrets Manager経由でコンテナに注入する
 - マイグレーションは手動psqlではなく、アプリ起動時に自動実行される
   (`internal/db/migrate.go`。`CREATE ... IF NOT EXISTS` のみなので冪等)
 
