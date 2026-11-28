@@ -80,32 +80,3 @@ resource "aws_vpc_security_group_egress_rule" "ecs_all" {
     create_before_destroy = true
   }
 }
-
-resource "aws_security_group" "rds" {
-  name_prefix = "${var.project_name}-dev-rds-"
-  description = "RDS PostgreSQL, reachable only from the ECS service"
-  vpc_id      = data.aws_vpc.this.id
-
-  lifecycle {
-    create_before_destroy = true
-  }
-
-  tags = {
-    Name      = "${var.project_name}-dev-rds"
-    Project   = var.project_name
-    ManagedBy = "terraform"
-  }
-}
-
-resource "aws_vpc_security_group_ingress_rule" "rds_from_ecs" {
-  security_group_id            = aws_security_group.rds.id
-  description                  = "PostgreSQL from the ECS service only"
-  referenced_security_group_id = aws_security_group.ecs_service.id
-  from_port                    = 5432
-  to_port                      = 5432
-  ip_protocol                  = "tcp"
-
-  lifecycle {
-    create_before_destroy = true
-  }
-}

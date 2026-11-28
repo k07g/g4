@@ -60,7 +60,6 @@ data "aws_iam_policy_document" "ecs_task_execution_secrets" {
       "secretsmanager:GetSecretValue",
     ]
     resources = [
-      aws_secretsmanager_secret.database_url.arn,
       aws_secretsmanager_secret.cognito_client_secret.arn,
     ]
   }
@@ -156,7 +155,6 @@ resource "aws_ecs_task_definition" "app" {
       ]
 
       secrets = [
-        { name = "DATABASE_URL", valueFrom = aws_secretsmanager_secret.database_url.arn },
         { name = "COGNITO_CLIENT_SECRET", valueFrom = aws_secretsmanager_secret.cognito_client_secret.arn },
       ]
 

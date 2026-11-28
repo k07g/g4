@@ -17,13 +17,13 @@ variable "vpc_id" {
 }
 
 variable "public_subnet_ids" {
-  description = "ALB/ECS/RDSを配置する既存のパブリックサブネットID(k07g/aws-bootstrap側で作成したもの)。ALBおよびRDSサブネットグループの要件により、異なるAZのサブネットを2つ以上指定する必要がある"
+  description = "ALB/ECSを配置する既存のパブリックサブネットID(k07g/aws-bootstrap側で作成したもの)。ALBの要件により、異なるAZのサブネットを2つ以上指定する必要がある"
   type        = list(string)
   default     = ["subnet-03e73a9bd84eeac8f", "subnet-0af0bfd34bf41ba93"]
 
   validation {
     condition     = length(var.public_subnet_ids) >= 2
-    error_message = "public_subnet_ids には異なるAZのサブネットを2つ以上指定してください(ALB/RDSサブネットグループの要件のため)。"
+    error_message = "public_subnet_ids には異なるAZのサブネットを2つ以上指定してください(ALBの要件のため)。"
   }
 }
 
@@ -55,30 +55,6 @@ variable "log_retention_days" {
   description = "CloudWatch Logsの保持日数"
   type        = number
   default     = 14
-}
-
-variable "db_instance_class" {
-  description = "RDSインスタンスクラス(dev向けに最小構成)"
-  type        = string
-  default     = "db.t4g.micro"
-}
-
-variable "db_allocated_storage" {
-  description = "RDSのストレージサイズ(GB)"
-  type        = number
-  default     = 20
-}
-
-variable "db_name" {
-  description = "アプリが使うデータベース名"
-  type        = string
-  default     = "g4"
-}
-
-variable "db_username" {
-  description = "RDSマスターユーザー名"
-  type        = string
-  default     = "g4"
 }
 
 variable "ses_sender_email" {
